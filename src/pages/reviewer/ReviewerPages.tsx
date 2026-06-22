@@ -2,10 +2,10 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
-import { Card, Badge, Button, Textarea, Breadcrumbs, ProgressBar, Tabs, Toast } from '../../components/ui/UIComponents';
+import { Card, Badge, Button, Breadcrumbs, ProgressBar, Tabs } from '../../components/ui/UIComponents';
 import { StatCard, QuickActions } from '../../components/dashboard/SharedComponents';
 import { manuscripts } from '../../data/mockData';
-import { FileText, Clock, CheckCircle, AlertCircle, Star, Save, Send, MessageSquare, Eye, ThumbsUp, ThumbsDown, HelpCircle, Award, User, Mail, Building } from 'lucide-react';
+import { FileText, Clock, CheckCircle, Star, Eye, Award, User, Mail, Building } from 'lucide-react';
 import { useProfileData } from '../../utils/useProfileData';
 
 // ============ REVIEWER DASHBOARD ============
@@ -143,160 +143,283 @@ export function AssignedReviews() {
 // ============ REVIEW FORM ============
 export function ReviewForm() {
   const navigate = useNavigate();
-  const [toast, setToast] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-  const [ratings, setRatings] = useState({ novelty: 0, methodology: 0, clarity: 0, significance: 0 });
-  const [recommendation, setRecommendation] = useState('');
-  const [comments, setComments] = useState('');
+  const [coi, setCoi] = useState('no'); // 'no' or 'yes'
+  const [coiDetail, setCoiDetail] = useState('');
+  const [ratings, setRatings] = useState<Record<string, number>>({
+    originality: 4,
+    methodology: 3,
+    clarity: 5,
+    significance: 4,
+  });
+  const [authorComments, setAuthorComments] = useState("The paper addresses an important gap in evaluating hallucination under constrained decoding. The constrained-decoding baselines in Section 4 would benefit from a comparison against beam search with repetition penalty...");
+  const [editorComments, setEditorComments] = useState("I'd lean toward major revision rather than reject — the core method is sound, the evaluation just needs broadening.");
+  const [recommendation, setRecommendation] = useState('major');
 
-  const handleSubmit = () => {
-    setToast('Review submitted successfully!');
-    setTimeout(() => {
-      navigate('/reviewer/assigned');
-    }, 1500);
-  };
+  const [saving, setSaving] = useState(false);
+  const [lastSaved, setLastSaved] = useState('All changes saved');
 
   useEffect(() => {
-    setSaved(false);
-    const t = setTimeout(() => setSaved(true), 1500);
-    return () => clearTimeout(t);
-  }, [ratings, recommendation, comments]);
+    setSaving(true);
+    setLastSaved('Saving…');
+    const timer = setTimeout(() => {
+      const now = new Date();
+      const t = now.toLocaleTimeString('en-GB', { hour12: false });
+      setLastSaved('Saved at ' + t);
+      setSaving(false);
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [coi, coiDetail, ratings, authorComments, editorComments, recommendation]);
 
-  const ratingLabels = [
-    { key: 'novelty', label: 'Novelty / Originality', desc: 'Does the work present new ideas or findings?' },
-    { key: 'methodology', label: 'Methodology', desc: 'Are the methods appropriate and well-described?' },
-    { key: 'clarity', label: 'Clarity of Presentation', desc: 'Is the manuscript clear and well-organized?' },
-    { key: 'significance', label: 'Significance', desc: 'Are the findings significant to the field?' },
-  ];
+  const wordCount = authorComments.trim().split(/\s+/).filter(Boolean).length;
+
+  const handleSaveAndExit = () => navigate('/reviewer/assigned');
+  const handleSubmit = () => navigate('/reviewer/assigned');
 
   return (
-    <DashboardLayout role="reviewer">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <Breadcrumbs items={[{ label: 'Reviewer' }, { label: 'Assigned Reviews' }, { label: 'MS-2024-001' }]} />
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-black text-slate-900">Review Form</h1>
-          <div className="flex items-center gap-2 text-sm">
-            <div className={`w-2 h-2 rounded-full ${saved ? 'bg-green-500' : 'bg-amber-500'}`} />
-            <span className="text-slate-500">{saved ? 'Auto-saved' : 'Saving...'}</span>
+    <div className="lattice-reviewer-portal">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+        
+        .lattice-reviewer-portal {
+          --navy:#16243F; --navy-soft:#2B3D5C; --navy-mute:#5B6B86;
+          --paper:#FAF7F1; --paper-raised:#FFFFFF;
+          --rule:#E1DCCE; --rule-strong:#C9C2AE;
+          --ink:#211E19; --ink-muted:#6B6457; --ink-faint:#9A937F;
+          --amber:#B8762A; --amber-bg:#FBF0DE; --amber-ink:#7A4D16;
+          --green:#2C6E49; --green-bg:#E7F2EA; --green-ink:#1C4E33;
+          --red:#9C3B3B; --red-bg:#FAEAEA; --red-ink:#6E2424;
+          --font-display:'Source Serif 4', Georgia, serif;
+          --font-sans:'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+          --font-mono:'IBM Plex Mono', 'SF Mono', monospace;
+          
+          background:var(--paper);
+          color:var(--ink);
+          font-family:var(--font-sans);
+          font-size:14px;
+          -webkit-font-smoothing:antialiased;
+          min-height: 100vh;
+          text-align: left;
+        }
+
+        .lattice-reviewer-portal * { box-sizing:border-box; }
+
+        .lattice-reviewer-portal .topbar { position:sticky; top:0; z-index:4; background:var(--paper-raised); border-bottom:1px solid var(--rule); padding:16px 28px; }
+        .lattice-reviewer-portal .topbar-inner { max-width:100%; padding: 0 24px; margin:0 auto; display:flex; flex-direction:column; gap:10px; }
+        .lattice-reviewer-portal .brand-row { display:flex; align-items:center; justify-content:space-between; }
+        .lattice-reviewer-portal .brand { display:flex; align-items:baseline; gap:8px; }
+        .lattice-reviewer-portal .brand-mark { width:9px; height:9px; background:var(--amber); transform:rotate(45deg); }
+        .lattice-reviewer-portal .brand-name { font-family:var(--font-display); font-style:italic; font-size:17px; color:var(--navy); }
+        .lattice-reviewer-portal .ctx { font-size:11.5px; color:var(--ink-muted); }
+
+        .lattice-reviewer-portal .saved { font-size:12px; color:var(--ink-muted); display:flex; align-items:center; gap:6px; font-family:var(--font-mono); }
+        .lattice-reviewer-portal .saved::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--green); }
+        .lattice-reviewer-portal .saved.saving::before { background:var(--amber); }
+
+        .lattice-reviewer-portal .ms-sig { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+        .lattice-reviewer-portal .ms-sig .id { font-family:var(--font-mono); font-size:11.5px; color:var(--ink-faint); }
+        .lattice-reviewer-portal .ms-sig h1 { font-family:var(--font-display); font-style:italic; font-weight:500; font-size:18px; margin:3px 0 0; line-height:1.35; }
+        .lattice-reviewer-portal .deadline { text-align:right; flex:none; }
+        .lattice-reviewer-portal .deadline .k { font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-faint); }
+        .lattice-reviewer-portal .deadline .v { font-family:var(--font-mono); font-size:13px; color:var(--amber-ink); font-weight:500; }
+
+        .lattice-reviewer-portal .wrap { max-width:100%; margin:0 auto; padding:28px 48px 100px; }
+
+        .lattice-reviewer-portal .card { background:var(--paper-raised); border:1px solid var(--rule); border-radius:10px; padding:26px 28px; margin-bottom:18px; text-align: left; box-shadow: none; }
+        .lattice-reviewer-portal .card h2 { font-family:var(--font-display); font-weight:600; font-size:16.5px; margin:0 0 4px; }
+        .lattice-reviewer-portal .card .hint { font-size:12.5px; color:var(--ink-muted); margin:0 0 18px; }
+
+        .lattice-reviewer-portal .coi-options { display:flex; flex-direction:column; gap:10px; }
+        .lattice-reviewer-portal .coi-opt { display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border:1px solid var(--rule-strong); border-radius:8px; cursor:pointer; }
+        .lattice-reviewer-portal .coi-opt.checked { border-color:var(--navy); background:#F6F4ED; }
+        .lattice-reviewer-portal .coi-opt input { margin-top:2px; accent-color:var(--navy); }
+        .lattice-reviewer-portal .coi-opt .t { font-size:13px; font-weight:500; }
+        .lattice-reviewer-portal .coi-opt .d { font-size:12px; color:var(--ink-muted); margin-top:2px; }
+        .lattice-reviewer-portal textarea#coiDetail { width:100%; margin-top:10px; font-family:var(--font-sans); font-size:13px; padding:10px 12px; border:1px solid var(--rule-strong); border-radius:6px; min-height:70px; display:none; background:var(--paper); }
+        .lattice-reviewer-portal textarea#coiDetail.show { display:block; }
+
+        .lattice-reviewer-portal .criterion { display:flex; align-items:center; justify-content:space-between; padding:14px 0; border-bottom:1px solid var(--rule); }
+        .lattice-reviewer-portal .criterion:last-child { border-bottom:none; }
+        .lattice-reviewer-portal .criterion .ct { font-size:13.5px; font-weight:500; }
+        .lattice-reviewer-portal .criterion .cd { font-size:11.5px; color:var(--ink-muted); margin-top:2px; }
+        .lattice-reviewer-portal .scale { display:flex; gap:5px; }
+        .lattice-reviewer-portal .scale button { width:30px; height:30px; border-radius:6px; border:1px solid var(--rule-strong); background:var(--paper); font-family:var(--font-mono); font-size:12.5px; color:var(--ink-muted); cursor:pointer; }
+        .lattice-reviewer-portal .scale button.sel { background:var(--navy); border-color:var(--navy); color:#fff; }
+
+        .lattice-reviewer-portal textarea.full { width:100%; font-family:var(--font-sans); font-size:13.5px; line-height:1.6; padding:12px 14px; border:1px solid var(--rule-strong); border-radius:7px; background:var(--paper); min-height:130px; resize:vertical; outline:none; }
+        .lattice-reviewer-portal textarea.full:focus { border-color:var(--navy); box-shadow:0 0 0 3px rgba(22,36,63,.08); }
+        .lattice-reviewer-portal .wordcount { font-size:11px; color:var(--ink-faint); text-align:right; margin-top:6px; font-family:var(--font-mono); }
+
+        .lattice-reviewer-portal .confidential-tag { display:inline-flex; align-items:center; gap:6px; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-faint); background:#EFEAE0; padding:3px 8px; border-radius:4px; margin-left:8px; }
+
+        .lattice-reviewer-portal .rec-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+        .lattice-reviewer-portal .rec-opt { border:1.5px solid var(--rule-strong); border-radius:8px; padding:14px 10px; text-align:center; cursor:pointer; background:var(--paper); }
+        .lattice-reviewer-portal .rec-opt .dot { width:9px; height:9px; border-radius:50%; margin:0 auto 8px; }
+        .lattice-reviewer-portal .rec-opt .t { font-size:12.5px; font-weight:500; }
+        .lattice-reviewer-portal .rec-opt[data-rec="accept"] .dot { background:var(--green); }
+        .lattice-reviewer-portal .rec-opt[data-rec="minor"] .dot { background:var(--amber); }
+        .lattice-reviewer-portal .rec-opt[data-rec="major"] .dot { background:var(--amber); opacity:.6; }
+        .lattice-reviewer-portal .rec-opt[data-rec="reject"] .dot { background:var(--red); }
+        .lattice-reviewer-portal .rec-opt.sel[data-rec="accept"] { border-color:var(--green); background:var(--green-bg); }
+        .lattice-reviewer-portal .rec-opt.sel[data-rec="minor"] { border-color:var(--amber); background:var(--amber-bg); }
+        .lattice-reviewer-portal .rec-opt.sel[data-rec="major"] { border-color:var(--amber); background:var(--amber-bg); }
+        .lattice-reviewer-portal .rec-opt.sel[data-rec="reject"] { border-color:var(--red); background:var(--red-bg); }
+
+        .lattice-reviewer-portal .footer-actions { display:flex; justify-content:flex-end; gap:10px; }
+        .lattice-reviewer-portal .btn { font-family:var(--font-sans); font-size:13.5px; padding:11px 20px; border-radius:7px; cursor:pointer; border:1px solid var(--rule-strong); background:var(--paper-raised); color:var(--ink); transition: background-color 0.15s ease; }
+        .lattice-reviewer-portal .btn.primary { background:var(--navy); border-color:var(--navy); color:#fff; font-weight:600; }
+        .lattice-reviewer-portal .btn.primary:hover { background:var(--navy-soft); }
+
+        .lattice-reviewer-portal footer.note { max-width:100%; margin:0 auto; padding:10px 48px 60px; font-size:12px; color:var(--ink-faint); }
+
+        @media (max-width: 560px) {
+          .lattice-reviewer-portal .rec-grid { grid-template-columns:repeat(2,1fr); }
+          .lattice-reviewer-portal .criterion { flex-direction:column; align-items:flex-start; gap:8px; }
+          .lattice-reviewer-portal .deadline { text-align:left; }
+        }
+      `}</style>
+
+      <div className="topbar">
+        <div className="topbar-inner">
+          <div className="brand-row">
+            <div className="brand">
+              <span className="brand-mark"></span>
+              <span className="brand-name">Lattice</span>
+              <span className="ctx">/ Reviewer</span>
+            </div>
+            <span className={`saved ${saving ? 'saving' : ''}`} id="savedIndicator">
+              {lastSaved}
+            </span>
+          </div>
+          <div className="ms-sig">
+            <div>
+              <span className="id">MRD-2026-00163 · Meridian — Journal of Computational Linguistics</span>
+              <h1>Evaluating Hallucination Rates in Constrained Decoding</h1>
+            </div>
+            <div className="deadline">
+              <div className="k">Due</div>
+              <div className="v">21 Jun 2026</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="wrap">
+        <div className="card">
+          <h2>Conflict of interest</h2>
+          <p className="hint">Declare any relationship with the authors before continuing your review.</p>
+          <div className="coi-options">
+            <label className={`coi-opt ${coi === 'no' ? 'checked' : ''}`}>
+              <input type="radio" name="coi" checked={coi === 'no'} onChange={() => setCoi('no')} />
+              <div>
+                <div className="t">No conflict of interest</div>
+                <div className="d">I have no financial, professional, or personal relationship with the authors that could bias this review.</div>
+              </div>
+            </label>
+            <label className={`coi-opt ${coi === 'yes' ? 'checked' : ''}`}>
+              <input type="radio" name="coi" checked={coi === 'yes'} onChange={() => setCoi('yes')} />
+              <div>
+                <div className="t">I have a potential conflict</div>
+                <div className="d">Describe the relationship — the editor will decide whether you should continue.</div>
+              </div>
+            </label>
+          </div>
+          <textarea
+            id="coiDetail"
+            className={coi === 'yes' ? 'show' : ''}
+            placeholder="Describe the nature of the conflict..."
+            value={coiDetail}
+            onChange={(e) => setCoiDetail(e.target.value)}
+          ></textarea>
+        </div>
+
+        <div className="card">
+          <h2>Structured criteria</h2>
+          <p className="hint">Rate each dimension from 1 (poor) to 5 (excellent).</p>
+
+          {[
+            { id: 'originality', label: 'Originality', desc: 'Novelty of the research question and approach' },
+            { id: 'methodology', label: 'Methodology', desc: 'Soundness of experimental design and analysis' },
+            { id: 'clarity', label: 'Clarity', desc: 'Quality of writing and presentation' },
+            { id: 'significance', label: 'Significance', desc: 'Contribution to the field' },
+          ].map((c) => (
+            <div className="criterion" key={c.id}>
+              <div>
+                <div className="ct">{c.label}</div>
+                <div className="cd">{c.desc}</div>
+              </div>
+              <div className="scale">
+                {[1, 2, 3, 4, 5].map((v) => (
+                  <button
+                    key={v}
+                    className={ratings[c.id] === v ? 'sel' : ''}
+                    onClick={() => setRatings({ ...ratings, [c.id]: v })}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="card">
+          <h2>Comments to author</h2>
+          <p className="hint">Shared with the author alongside the editor's decision.</p>
+          <textarea
+            className="full"
+            id="authorComments"
+            value={authorComments}
+            onChange={(e) => setAuthorComments(e.target.value)}
+          ></textarea>
+          <div className="wordcount" id="authorWC">
+            {wordCount} words
           </div>
         </div>
 
-        <Card>
-          <h3 className="font-bold text-slate-900 mb-2">Machine Learning Approaches to Protein Folding Dynamics</h3>
-          <p className="text-sm text-slate-500">Dr. Sarah Chen · Journal of Computational Biology · Due: Dec 20, 2024</p>
-        </Card>
+        <div className="card">
+          <h2>
+            Confidential comments<span className="confidential-tag">Editor only</span>
+          </h2>
+          <p className="hint">Not shared with the author.</p>
+          <textarea
+            className="full"
+            id="editorComments"
+            style={{ minHeight: '90px' }}
+            value={editorComments}
+            onChange={(e) => setEditorComments(e.target.value)}
+          ></textarea>
+        </div>
 
-        {/* Rating sliders */}
-        <Card>
-          <h3 className="font-bold text-slate-900 text-lg mb-6 flex items-center gap-2">
-            <Star size={20} className="text-amber-500" /> Evaluation Criteria
-          </h3>
-          <div className="space-y-6">
-            {ratingLabels.map(r => (
-              <div key={r.key}>
-                <div className="flex items-center justify-between mb-2">
-                  <div>
-                    <div className="font-semibold text-slate-900">{r.label}</div>
-                    <div className="text-sm text-slate-500">{r.desc}</div>
-                  </div>
-                  <div className="flex gap-1">
-                    {[1, 2, 3, 4, 5].map(n => (
-                      <button
-                        key={n}
-                        onClick={() => setRatings({ ...ratings, [r.key]: n })}
-                        className="p-1"
-                      >
-                        <Star
-                          size={24}
-                          className={n <= ratings[r.key as keyof typeof ratings] ? 'text-amber-400 fill-amber-400' : 'text-slate-200'}
-                        />
-                      </button>
-                    ))}
-                  </div>
-                </div>
+        <div className="card">
+          <h2>Recommendation</h2>
+          <div className="rec-grid">
+            {[
+              { id: 'accept', label: 'Accept' },
+              { id: 'minor', label: 'Minor revision' },
+              { id: 'major', label: 'Major revision' },
+              { id: 'reject', label: 'Reject' },
+            ].map((rec) => (
+              <div
+                key={rec.id}
+                className={`rec-opt ${recommendation === rec.id ? 'sel' : ''}`}
+                data-rec={rec.id}
+                onClick={() => setRecommendation(rec.id)}
+              >
+                <div className="dot"></div>
+                <div className="t">{rec.label}</div>
               </div>
             ))}
           </div>
-        </Card>
+        </div>
 
-        {/* Recommendation */}
-        <Card>
-          <h3 className="font-bold text-slate-900 text-lg mb-4 flex items-center gap-2">
-            <ThumbsUp size={20} className="text-indigo-600" /> Recommendation
-          </h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {[
-              { value: 'accept', label: 'Accept', icon: <ThumbsUp size={18} />, color: 'from-green-500 to-emerald-500' },
-              { value: 'minor', label: 'Minor Revision', icon: <CheckCircle size={18} />, color: 'from-cyan-500 to-teal-500' },
-              { value: 'major', label: 'Major Revision', icon: <AlertCircle size={18} />, color: 'from-amber-500 to-orange-500' },
-              { value: 'reject', label: 'Reject', icon: <ThumbsDown size={18} />, color: 'from-red-500 to-rose-500' },
-            ].map(opt => (
-              <button
-                key={opt.value}
-                onClick={() => setRecommendation(opt.value)}
-                className={`p-4 rounded-2xl border-2 transition-all text-center ${
-                  recommendation === opt.value
-                    ? `border-transparent bg-gradient-to-br ${opt.color} text-white shadow-lg`
-                    : 'border-slate-200 hover:border-slate-300 text-slate-700'
-                }`}
-              >
-                <div className="flex justify-center mb-2">{opt.icon}</div>
-                <div className="text-sm font-semibold">{opt.label}</div>
-              </button>
-            ))}
-          </div>
-        </Card>
-
-        {/* Comments */}
-        <Card>
-          <h3 className="font-bold text-slate-900 text-lg mb-4 flex items-center gap-2">
-            <MessageSquare size={20} className="text-indigo-600" /> Comments to Author
-          </h3>
-          <Textarea
-            rows={8}
-            value={comments}
-            onChange={e => setComments(e.target.value)}
-            placeholder="Provide your detailed review comments. Be constructive and specific..."
-          />
-        </Card>
-
-        {/* Confidential to editor */}
-        <Card>
-          <h3 className="font-bold text-slate-900 text-lg mb-4 flex items-center gap-2">
-            <HelpCircle size={20} className="text-slate-500" /> Confidential Comments to Editor
-          </h3>
-          <Textarea rows={4} placeholder="These comments will only be visible to the editor..." />
-        </Card>
-
-        {/* Checklist */}
-        <Card>
-          <h3 className="font-bold text-slate-900 text-lg mb-4">Review Checklist</h3>
-          <div className="space-y-3">
-            {[
-              'The manuscript is within the scope of the journal',
-              'The methodology is sound and well-described',
-              'The results are clearly presented and supported by data',
-              'The conclusions are justified by the findings',
-              'The figures and tables are appropriate and clear',
-              'There are no concerns about plagiarism or duplicate publication',
-              'I have no conflicts of interest to declare',
-            ].map((item, i) => (
-              <label key={i} className="flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" className="custom-checkbox" />
-                <span className="text-sm text-slate-700">{item}</span>
-              </label>
-            ))}
-          </div>
-        </Card>
-
-        {/* Actions */}
-        <div className="flex flex-col sm:flex-row gap-3 justify-end">
-          <Button variant="outline"><Save size={16} /> Save Draft</Button>
-          <Button glow onClick={handleSubmit}><Send size={16} /> Submit Review</Button>
+        <div className="footer-actions">
+          <button className="btn" onClick={handleSaveAndExit}>Save and exit</button>
+          <button className="btn primary" onClick={handleSubmit}>Submit review</button>
         </div>
       </div>
-      {toast && <Toast message={toast} type="success" visible={!!toast} onClose={() => setToast(null)} />}
-    </DashboardLayout>
+
+      <footer className="note">Reference 3 of 3 — Reviewer workspace. The autosave indicator at top responds to any edit below; scale, recommendation, and COI controls are interactive.</footer>
+    </div>
   );
 }
 

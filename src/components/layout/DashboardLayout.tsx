@@ -238,8 +238,18 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
                 }
                 items={[
                   { label: 'Profile', icon: <UserCircle size={16} />, onClick: () => navigate(`/${role}/profile`) },
-                  { label: 'Settings', icon: <Settings size={16} />, onClick: () => navigate(`/${role}/dashboard`) },
-                  { label: 'Help Center', icon: <HelpCircle size={16} /> },
+                  { 
+                    label: 'Settings', 
+                    icon: <Settings size={16} />, 
+                    onClick: () => {
+                      if (role === 'editor') {
+                        navigate('/editor/settings');
+                      } else {
+                        setToastMsg('Settings page is under construction for this role.');
+                      }
+                    }
+                  },
+                  { label: 'Help Center', icon: <HelpCircle size={16} />, onClick: () => navigate('/support') },
                   { label: 'Edit Profile', icon: <UserCircle size={16} />, onClick: () => setProfileEditOpen(true) },
                   { label: 'Sign Out', icon: <LogOut size={16} />, onClick: () => navigate('/'), danger: true },
                 ]}
