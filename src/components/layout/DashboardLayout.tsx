@@ -6,7 +6,7 @@ import { Toast } from '../ui/UIComponents';
 import {
   LayoutDashboard, FileText, Users, Settings, Search, Bell,
   ChevronDown, LogOut, Menu, X, CheckSquare, BarChart3, Inbox,
-  FileUp, Clock, UserCircle, HelpCircle, Zap, BookOpen
+  FileUp, Clock, UserCircle, HelpCircle, BookOpen, Layers
 } from 'lucide-react';
 import { Avatar, Dropdown } from '../ui/UIComponents';
 import { useProfileData } from '../../utils/useProfileData';
@@ -25,33 +25,34 @@ interface DashboardLayoutProps {
 
 const navConfig: Record<string, NavItem[]> = {
   author: [
-    { label: 'Dashboard', path: '/author/dashboard', icon: <LayoutDashboard size={20} /> },
-    { label: 'Submit Manuscript', path: '/author/submit', icon: <FileUp size={20} /> },
-    { label: 'Submission History', path: '/author/history', icon: <Clock size={20} />, badge: 4 },
-    { label: 'Revision Requests', path: '/author/revisions', icon: <FileText size={20} />, badge: 2 },
-    { label: 'Decision Letters', path: '/author/decisions', icon: <Inbox size={20} /> },
-    { label: 'Profile', path: '/author/profile', icon: <UserCircle size={20} /> },
+    { label: 'Dashboard', path: '/author/dashboard', icon: <LayoutDashboard size={18} /> },
+    { label: 'Submit Manuscript', path: '/author/submit', icon: <FileUp size={18} /> },
+    { label: 'Submission History', path: '/author/history', icon: <Clock size={18} />, badge: 4 },
+    { label: 'Revision Requests', path: '/author/revisions', icon: <FileText size={18} />, badge: 2 },
+    { label: 'Decision Letters', path: '/author/decisions', icon: <Inbox size={18} /> },
+    { label: 'Profile', path: '/author/profile', icon: <UserCircle size={18} /> },
   ],
   editor: [
-    { label: 'Dashboard', path: '/editor/dashboard', icon: <LayoutDashboard size={20} /> },
-    { label: 'Submission Queue', path: '/editor/queue', icon: <Inbox size={20} />, badge: 12 },
-    { label: 'Assign Reviewers', path: '/editor/assign', icon: <Users size={20} /> },
-    { label: 'Editorial Decisions', path: '/editor/decisions', icon: <CheckSquare size={20} />, badge: 5 },
-    { label: 'Analytics', path: '/editor/analytics', icon: <BarChart3 size={20} /> },
-    { label: 'Settings', path: '/editor/settings', icon: <Settings size={20} /> },
+    { label: 'Dashboard', path: '/editor/dashboard', icon: <LayoutDashboard size={18} /> },
+    { label: 'Submission Queue', path: '/editor/queue', icon: <Inbox size={18} />, badge: 12 },
+    { label: 'Assign Reviewers', path: '/editor/assign', icon: <Users size={18} /> },
+    { label: 'Decision Letters', path: '/editor/letters', icon: <CheckSquare size={18} />, badge: 5 },
+    { label: 'Review Forms', path: '/editor/forms', icon: <FileText size={18} /> },
+    { label: 'Analytics', path: '/editor/analytics', icon: <BarChart3 size={18} /> },
+    { label: 'Settings', path: '/editor/settings', icon: <Settings size={18} /> },
   ],
   reviewer: [
-    { label: 'Dashboard', path: '/reviewer/dashboard', icon: <LayoutDashboard size={20} /> },
-    { label: 'Assigned Reviews', path: '/reviewer/assigned', icon: <FileText size={20} />, badge: 3 },
-    { label: 'Review History', path: '/reviewer/history', icon: <Clock size={20} /> },
-    { label: 'Profile', path: '/reviewer/profile', icon: <UserCircle size={20} /> },
+    { label: 'Dashboard', path: '/reviewer/dashboard', icon: <LayoutDashboard size={18} /> },
+    { label: 'Assigned Reviews', path: '/reviewer/assigned', icon: <FileText size={18} />, badge: 3 },
+    { label: 'Review History', path: '/reviewer/history', icon: <Clock size={18} /> },
+    { label: 'Profile', path: '/reviewer/profile', icon: <UserCircle size={18} /> },
   ],
 };
 
-const roleColors = {
-  author: { gradient: 'from-indigo-500 to-violet-500', label: 'Author Portal' },
-  editor: { gradient: 'from-cyan-500 to-teal-500', label: 'Editor Portal' },
-  reviewer: { gradient: 'from-pink-500 to-rose-500', label: 'Reviewer Portal' },
+const roleLabels = {
+  author: 'Author Portal',
+  editor: 'Editor Portal',
+  reviewer: 'Reviewer Portal',
 };
 
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role }) => {
@@ -66,12 +67,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
   const location = useLocation();
   const navigate = useNavigate();
   const navItems = navConfig[role];
-  const color = roleColors[role];
-
-
+  const label = roleLabels[role];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-screen bg-[var(--paper)] flex font-sans text-[var(--ink)]">
       {/* Mobile overlay */}
       <AnimatePresence>
         {mobileOpen && (
@@ -80,7 +79,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+            className="fixed inset-0 bg-[#211E19]/50 z-40 lg:hidden"
           />
         )}
       </AnimatePresence>
@@ -88,34 +87,33 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
       {/* Sidebar */}
       <motion.aside
         initial={false}
-        animate={{ width: sidebarOpen ? 280 : 80 }}
-        className="fixed left-0 top-0 h-full bg-white border-r border-slate-100 z-50 hidden lg:flex flex-col shadow-sm"
+        animate={{ width: sidebarOpen ? 260 : 80 }}
+        className="fixed left-0 top-0 h-full bg-[var(--paper-raised)] border-r border-[var(--rule)] z-50 hidden lg:flex flex-col shadow-sm"
       >
-        <div className="p-5 flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-2xl bg-gradient-to-br ${color.gradient} flex items-center justify-center shadow-lg`}>
-            <Zap size={20} className="text-white" />
+        <div className="p-5 flex items-center gap-3 border-b border-[var(--rule)]">
+          <div className="w-8 h-8 rounded-sm bg-[var(--amber)] flex items-center justify-center flex-shrink-0">
+            <Layers size={18} className="text-white" />
           </div>
           <AnimatePresence>
             {sidebarOpen && (
-              <motion.div initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: 'auto' }} exit={{ opacity: 0, width: 0 }} className="overflow-hidden">
-                <div className="font-bold text-lg text-slate-900">PeerReview</div>
-                <div className="text-xs text-slate-500">{color.label}</div>
+              <motion.div initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: 'auto' }} exit={{ opacity: 0, width: 0 }} className="overflow-hidden flex-1">
+                <div className="font-display font-semibold italic text-lg text-[var(--navy)] leading-tight">Lattice</div>
+                <div className="text-[11px] text-[var(--ink-muted)] uppercase tracking-wide">{label}</div>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
-        <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const active = location.pathname === item.path;
             return (
               <Link key={item.path} to={item.path}>
-                <motion.div
-                  whileHover={{ x: 4 }}
-                  className={`relative flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all ${
+                <div
+                  className={`relative flex items-center gap-3 px-3 py-2.5 rounded-[6px] cursor-pointer transition-colors ${
                     active
-                      ? `bg-gradient-to-r ${color.gradient} text-white shadow-lg`
-                      : 'text-slate-600 hover:bg-slate-50'
+                      ? `bg-[var(--navy)] text-white`
+                      : 'text-[var(--ink-muted)] hover:bg-[var(--paper)] hover:text-[var(--ink)]'
                   }`}
                 >
                   {item.icon}
@@ -125,30 +123,30 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
                         initial={{ opacity: 0, width: 0 }}
                         animate={{ opacity: 1, width: 'auto' }}
                         exit={{ opacity: 0, width: 0 }}
-                        className="font-medium text-sm overflow-hidden whitespace-nowrap flex-1"
+                        className="font-medium text-[13.5px] overflow-hidden whitespace-nowrap flex-1"
                       >
                         {item.label}
                       </motion.span>
                     )}
                   </AnimatePresence>
                   {item.badge && sidebarOpen && (
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${active ? 'bg-white/20' : 'bg-red-100 text-red-600'}`}>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-[4px] font-mono ${active ? 'bg-white/20' : 'bg-[var(--amber-bg)] text-[var(--amber-ink)]'}`}>
                       {item.badge}
                     </span>
                   )}
-                </motion.div>
+                </div>
               </Link>
             );
           })}
         </nav>
 
-        <div className="p-3 border-t border-slate-100">
+        <div className="p-4 border-t border-[var(--rule)]">
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-500 hover:bg-slate-50 transition-colors"
+            className="w-full flex items-center justify-center gap-2 py-2 text-[var(--ink-faint)] hover:text-[var(--ink)] transition-colors cursor-pointer"
           >
-            <ChevronDown className={`transform transition-transform ${!sidebarOpen ? '-rotate-90' : 'rotate-90'}`} size={18} />
-            {sidebarOpen && <span className="text-sm font-medium">Collapse</span>}
+            <ChevronDown className={`transform transition-transform ${!sidebarOpen ? '-rotate-90' : 'rotate-90'}`} size={16} />
+            {sidebarOpen && <span className="text-[12px] font-mono uppercase tracking-wide">Collapse</span>}
           </button>
         </div>
       </motion.aside>
@@ -157,34 +155,34 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
       <AnimatePresence>
         {mobileOpen && (
           <motion.aside
-            initial={{ x: -280 }}
+            initial={{ x: -260 }}
             animate={{ x: 0 }}
-            exit={{ x: -280 }}
+            exit={{ x: -260 }}
             transition={{ type: 'spring', bounce: 0 }}
-            className="fixed left-0 top-0 h-full w-[280px] bg-white border-r border-slate-100 z-50 lg:hidden flex flex-col shadow-2xl"
+            className="fixed left-0 top-0 h-full w-[260px] bg-[var(--paper-raised)] border-r border-[var(--rule)] z-50 lg:hidden flex flex-col shadow-2xl"
           >
-            <div className="p-5 flex items-center justify-between">
+            <div className="p-5 flex items-center justify-between border-b border-[var(--rule)]">
               <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-2xl bg-gradient-to-br ${color.gradient} flex items-center justify-center`}>
-                  <Zap size={20} className="text-white" />
+                <div className="w-8 h-8 rounded-sm bg-[var(--amber)] flex items-center justify-center">
+                  <Layers size={18} className="text-white" />
                 </div>
                 <div>
-                  <div className="font-bold text-lg text-slate-900">PeerReview</div>
-                  <div className="text-xs text-slate-500">{color.label}</div>
+                  <div className="font-display font-semibold italic text-lg text-[var(--navy)] leading-tight">Lattice</div>
+                  <div className="text-[11px] text-[var(--ink-muted)] uppercase tracking-wide">{label}</div>
                 </div>
               </div>
-              <button onClick={() => setMobileOpen(false)} className="p-2 hover:bg-slate-100 rounded-lg"><X size={20} /></button>
+              <button onClick={() => setMobileOpen(false)} className="p-2 hover:bg-[var(--paper)] text-[var(--ink-faint)] rounded-md cursor-pointer"><X size={20} /></button>
             </div>
-            <nav className="flex-1 px-3 space-y-1">
+            <nav className="flex-1 px-4 py-6 space-y-1">
               {navItems.map((item) => {
                 const active = location.pathname === item.path;
                 return (
                   <Link key={item.path} to={item.path} onClick={() => setMobileOpen(false)}>
-                    <div className={`flex items-center gap-3 px-4 py-3 rounded-xl ${
-                      active ? `bg-gradient-to-r ${color.gradient} text-white shadow-lg` : 'text-slate-600 hover:bg-slate-50'
+                    <div className={`flex items-center gap-3 px-3 py-2.5 rounded-[6px] ${
+                      active ? `bg-[var(--navy)] text-white` : 'text-[var(--ink-muted)] hover:bg-[var(--paper)] hover:text-[var(--ink)]'
                     }`}>
                       {item.icon}
-                      <span className="font-medium text-sm">{item.label}</span>
+                      <span className="font-medium text-[13.5px]">{item.label}</span>
                     </div>
                   </Link>
                 );
@@ -195,45 +193,60 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
       </AnimatePresence>
 
       {/* Main content */}
-      <div className={`flex-1 transition-all duration-300 ${sidebarOpen ? 'lg:ml-[280px]' : 'lg:ml-[80px]'}`}>
+      <div className={`flex-1 transition-all duration-300 ${sidebarOpen ? 'lg:ml-[260px]' : 'lg:ml-[80px]'}`}>
         {/* Top bar */}
-        <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-slate-100">
-          <div className="flex items-center justify-between px-6 py-4">
+        <header className="sticky top-0 z-30 bg-[var(--paper-raised)] border-b border-[var(--rule)]">
+          <div className="flex items-center justify-between px-6 py-3">
             <div className="flex items-center gap-4">
-              <button onClick={() => setMobileOpen(true)} className="lg:hidden p-2 hover:bg-slate-100 rounded-xl">
-                <Menu size={20} />
+              <button onClick={() => setMobileOpen(true)} className="lg:hidden p-2 hover:bg-[var(--paper)] rounded-md cursor-pointer">
+                <Menu size={20} className="text-[var(--ink)]" />
               </button>
-              <div className="hidden md:block w-80">
+              <div className="hidden md:block w-72">
                 <div className="relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-faint)]" size={16} />
                   <input
                     placeholder="Search manuscripts, reviewers..."
-                    className="w-full pl-11 pr-4 py-2.5 bg-slate-50 border-0 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    className="w-full pl-9 pr-4 py-2 bg-[var(--paper)] border border-[var(--rule-strong)] rounded-[6px] text-[13px] focus:outline-none focus:border-[var(--navy)] focus:ring-1 focus:ring-[var(--navy)] text-[var(--ink)] placeholder-[var(--ink-faint)]"
                   />
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-3">
-              <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={() => setNotifOpen(true)} className="relative p-2.5 hover:bg-slate-50 rounded-xl cursor-pointer">
-                <Bell size={20} className="text-slate-600" />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white" />
-              </motion.button>
-              <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={() => setSearchOpen(true)} className="relative p-2.5 hover:bg-slate-50 rounded-xl cursor-pointer">
-                <Search size={20} className="text-slate-600" />
-              </motion.button>
-              <Link to="/" className="flex items-center gap-1 px-3 py-2 text-sm text-slate-500 hover:text-indigo-600 transition-colors">
+            <div className="flex items-center gap-4">
+              
+              {/* Role Switcher */}
+              <Dropdown
+                trigger={
+                  <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-[var(--paper)] border border-[var(--rule-strong)] rounded-[6px] cursor-pointer hover:border-[var(--navy)] transition-colors">
+                    <span className="text-[11px] font-mono text-[var(--ink-muted)]">ROLE:</span>
+                    <span className="text-[12.5px] font-medium text-[var(--navy)]">{role.charAt(0).toUpperCase() + role.slice(1)}</span>
+                    <ChevronDown size={14} className="text-[var(--ink-faint)]" />
+                  </div>
+                }
+                items={[
+                  { label: 'Switch to Author', onClick: () => navigate('/author/dashboard') },
+                  { label: 'Switch to Editor', onClick: () => navigate('/editor/dashboard') },
+                  { label: 'Switch to Reviewer', onClick: () => navigate('/reviewer/dashboard') },
+                ]}
+              />
+
+              <div className="w-[1px] h-6 bg-[var(--rule)] hidden sm:block"></div>
+
+              <button onClick={() => setNotifOpen(true)} className="relative p-2 hover:bg-[var(--paper)] rounded-md cursor-pointer text-[var(--ink-muted)] hover:text-[var(--ink)] transition-colors">
+                <Bell size={18} />
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[var(--red)] rounded-full border border-white" />
+              </button>
+              <Link to="/" className="flex items-center gap-1.5 px-2 py-2 text-[13px] text-[var(--ink-muted)] hover:text-[var(--navy)] transition-colors">
                 <BookOpen size={16} />
-                <span className="hidden sm:inline">Home</span>
+                <span className="hidden sm:inline font-medium">Home</span>
               </Link>
               <Dropdown
                 trigger={
-                  <div className="flex items-center gap-2 pl-2 hover:bg-slate-50 rounded-xl p-1.5 cursor-pointer">
+                  <div className="flex items-center gap-2 pl-2 hover:bg-[var(--paper)] rounded-md p-1.5 cursor-pointer transition-colors border border-transparent hover:border-[var(--rule-strong)]">
                     <Avatar name="Nurain Designs" size="sm" src={dp || "/images/profile-photo.jpg"} />
                     <div className="hidden sm:block text-left">
-                      <div className="text-sm font-semibold text-slate-900">Nurain Designs</div>
-                      <div className="text-xs text-slate-500">{color.label}</div>
+                      <div className="text-[13px] font-semibold text-[var(--ink)]">Nurain Designs</div>
                     </div>
-                    <ChevronDown size={16} className="text-slate-400" />
+                    <ChevronDown size={14} className="text-[var(--ink-faint)]" />
                   </div>
                 }
                 items={[
@@ -259,7 +272,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
         </header>
 
         {/* Page content */}
-        <main className="p-6">{children}</main>
+        <main className="p-8 max-w-7xl mx-auto">{children}</main>
       </div>
 
       {/* Modals */}

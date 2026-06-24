@@ -1,7 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
-import Landing from './pages/Landing';
-
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 // Author pages
 import AuthorDashboard from './pages/author/AuthorDashboard';
 import SubmitManuscript from './pages/author/SubmitManuscript';
@@ -9,13 +7,15 @@ import { SubmissionHistory, RevisionRequests, DecisionLetters, AuthorProfile } f
 
 // Editor pages
 import EditorDashboard from './pages/editor/EditorDashboard';
-import { SubmissionQueue, AssignReviewers, Analytics, Settings } from './pages/editor/EditorPages';
+import { SubmissionQueue, AssignReviewers, Analytics, Settings, DecisionLetterGenerator, ReviewFormBuilder } from './pages/editor/EditorPages';
 
 // Reviewer pages
 import { ReviewerDashboard, AssignedReviews, ReviewForm, ReviewerProfile } from './pages/reviewer/ReviewerPages';
 
 // Static pages
 import { Documentation, ApiReference, MigrationGuide, Support, About, Blog, Careers, Contact } from './pages/StaticPages';
+
+import Landing from './pages/Landing';
 
 // Scroll to top / hash handler
 function ScrollHandler() {
@@ -37,7 +37,6 @@ export default function App() {
       <ScrollHandler />
       <Routes>
         <Route path="/" element={<Landing />} />
-
         {/* Author Routes */}
         <Route path="/author/dashboard" element={<AuthorDashboard />} />
         <Route path="/author/submit" element={<SubmitManuscript />} />
@@ -51,6 +50,8 @@ export default function App() {
         <Route path="/editor/queue" element={<SubmissionQueue />} />
         <Route path="/editor/assign" element={<AssignReviewers />} />
         <Route path="/editor/analytics" element={<Analytics />} />
+        <Route path="/editor/letters" element={<DecisionLetterGenerator />} />
+        <Route path="/editor/forms" element={<ReviewFormBuilder />} />
         <Route path="/editor/settings" element={<Settings />} />
 
         {/* Reviewer Routes */}
@@ -70,7 +71,7 @@ export default function App() {
         <Route path="/contact" element={<Contact />} />
 
         {/* Catch-all */}
-        <Route path="*" element={<Landing />} />
+        <Route path="*" element={<Navigate to="/author/dashboard" replace />} />
       </Routes>
     </BrowserRouter>
   );
